@@ -62,6 +62,7 @@ regex = { version = "1.11.1" }
 ruint = { version = "1.12.3", features = ["sqlx"] }
 semaphore-rs = { version = "0.6.0", features = [
     "depth_30",
+    "provekit",
 ] }
 semaphore-rs-poseidon = "0.6.0"
 semaphore-rs-trees = "0.6.0"
@@ -116,6 +117,36 @@ testcontainers = "0.15.0"
 testcontainers-modules = { version = "0.3.7", features = ["postgres"] }
 tracing-subscriber = "0.3.20"
 tracing-test = "0.2"
+
+# TODO: use the crates.io release once worldcoin/semaphore-rs#160 is released.
+[patch.crates-io]
+semaphore-rs = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-ark-circom = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-ark-zkey = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-depth-config = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-depth-macros = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-hasher = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-keccak = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-poseidon = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-proof = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-storage = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-trees = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-utils = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs-witness = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+
+# ProveKit checks a debugging-only transcript pattern that is not serialized, so debug assertions
+# reject every deserialized proof.
+[profile.dev.package.provekit-common]
+debug-assertions = false
+
+[profile.dev.package.provekit-whir]
+debug-assertions = false
+
+[profile.dev.package.provekit-verifier]
+debug-assertions = false
+
+[profile.dev.package.provekit-prover]
+debug-assertions = false
 
 [profile.release]
 overflow-checks = true

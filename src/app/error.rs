@@ -97,6 +97,16 @@ pub enum InclusionProofV3Error {
 }
 
 #[derive(Debug, Error)]
+pub enum VerifyProveKitProofError {
+    #[error("ProveKit proofs need tree depth 30, the tree has depth {0}")]
+    UnsupportedTreeDepth(usize),
+    #[error("ProveKit verifier error: {0}")]
+    Verifier(#[from] semaphore_rs::provekit::ProofError),
+    #[error("ProveKit verifier panicked: {0}")]
+    Panicked(String),
+}
+
+#[derive(Debug, Error)]
 pub enum VerifySemaphoreProofV2Error {
     #[error("provided root is invalid")]
     InvalidRoot,

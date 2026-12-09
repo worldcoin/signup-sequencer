@@ -37,11 +37,6 @@ jobs:
           components: rustfmt, clippy
       - name: Install protobuf-compiler
         run: sudo apt-get install -y protobuf-compiler
-      - name: Install nargo
-        uses: noir-lang/noirup@bedac8fbe6a059177c35e565f9f76db54a795976 # v0.1.5
-        with:
-          # semaphore-rs's `provekit` feature compiles the Semaphore circuit at build time.
-          toolchain: v1.0.0-beta.26
       - name: Cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         continue-on-error: false
@@ -80,11 +75,6 @@ jobs:
           override: true
       - name: Install protobuf-compiler
         run: sudo apt-get install -y protobuf-compiler
-      - name: Install nargo
-        uses: noir-lang/noirup@bedac8fbe6a059177c35e565f9f76db54a795976 # v0.1.5
-        with:
-          # semaphore-rs's `provekit` feature compiles the Semaphore circuit at build time.
-          toolchain: v1.0.0-beta.26
       - name: Cache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         continue-on-error: false

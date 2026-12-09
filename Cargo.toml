@@ -120,19 +120,19 @@ tracing-test = "0.2"
 
 # TODO: use the crates.io release once worldcoin/semaphore-rs#160 is released.
 [patch.crates-io]
-semaphore-rs = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-ark-circom = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-ark-zkey = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-depth-config = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-depth-macros = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-hasher = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-keccak = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-poseidon = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-proof = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-storage = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-trees = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-utils = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
-semaphore-rs-witness = { git = "https://github.com/worldcoin/semaphore-rs", rev = "c88a808f191d7e924849a6ae306d3c6db4acaf4e" }
+semaphore-rs = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-ark-circom = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-ark-zkey = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-depth-config = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-depth-macros = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-hasher = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-keccak = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-poseidon = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-proof = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-storage = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-trees = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-utils = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
+semaphore-rs-witness = { git = "https://github.com/worldcoin/semaphore-rs", rev = "bbd66fc8a1334f2051453a19d8e38bb58b7a1f71" }
 
 # ProveKit checks a debugging-only transcript pattern that is not serialized, so debug assertions
 # reject every deserialized proof.

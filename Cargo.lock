@@ -2370,32 +2370,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "67ba02a97a2bd10f4b59b25c7973101c79642302776489e030cd13cdab09ed15"
 
 [[package]]
-name = "codespan"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "583f52b0658b321b25fd6b209b6c76cf058f433071297de64e5980c3d9aad937"
-dependencies = [
- "codespan-reporting 0.13.1",
- "serde",
-]
-
-[[package]]
 name = "codespan-reporting"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3538270d33cc669650c4b093848450d380def10c331d38c768e34cac80576e6e"
 dependencies = [
- "termcolor",
- "unicode-width",
-]
-
-[[package]]
-name = "codespan-reporting"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af491d569909a7e4dee0ad7db7f5341fef5c614d5b8ec8cf765732aba3cff681"
-dependencies = [
- "serde",
  "termcolor",
  "unicode-width",
 ]
@@ -2808,7 +2787,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "49d8c1baedad72a7efda12ad8d7ad687b3e7221dfb304a12443fd69e9de8bb30"
 dependencies = [
  "cc",
- "codespan-reporting 0.11.1",
+ "codespan-reporting",
  "proc-macro2",
  "quote",
  "scratch",
@@ -3337,7 +3316,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33d852cb9b869c2a9b3df2f71a3074817f01e1844f839a144f5fcef059a4eb5d"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5982,27 +5961,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "provekit-r1cs-compiler"
-version = "1.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88cc475920fe068b5ce12ec0f5d18533109145488f668955658ef7aafc97b2fb"
-dependencies = [
- "anyhow",
- "ark-bn254",
- "ark-ff 0.6.0",
- "ark-std 0.6.0",
- "postcard",
- "provekit-common",
- "provekit-whir",
- "provekit_acir",
- "provekit_noirc_abi",
- "provekit_noirc_artifacts",
- "serde",
- "serde_json",
- "tracing",
-]
-
-[[package]]
 name = "provekit-spongefish"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6170,17 +6128,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "provekit_fm"
-version = "1.0.0-beta.26"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c0bd0cb722461082780fc94050a4e6a0eb3c257fafdb4291a95fe4c1f055b36"
-dependencies = [
- "codespan-reporting 0.13.1",
- "provekit_iter-extended",
- "serde",
-]
-
-[[package]]
 name = "provekit_iter-extended"
 version = "1.0.0-beta.26"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6205,41 +6152,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "provekit_noirc_artifacts"
-version = "1.0.0-beta.26"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3e744d47328be92d426112f2762105b1b5bb2cf2aeafec59f69d545f381e420"
-dependencies = [
- "base64 0.23.1",
- "codespan-reporting 0.13.1",
- "flate2",
- "provekit_acir",
- "provekit_acvm",
- "provekit_fm",
- "provekit_noirc_abi",
- "provekit_noirc_errors",
- "provekit_noirc_printable_type",
- "serde",
- "serde_json",
- "thiserror 2.0.20",
- "tracing",
-]
-
-[[package]]
-name = "provekit_noirc_errors"
-version = "1.0.0-beta.26"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ded0be0262bcc52ad591e6333d9b3344565d9c7daf045e5f1fc18e190b803277"
-dependencies = [
- "codespan-reporting 0.13.1",
- "provekit_fm",
- "provekit_noirc_span",
- "rangemap",
- "rustc-hash",
- "serde",
-]
-
-[[package]]
 name = "provekit_noirc_printable_type"
 version = "1.0.0-beta.26"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6250,16 +6162,6 @@ dependencies = [
  "provekit_iter-extended",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "provekit_noirc_span"
-version = "1.0.0-beta.26"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "823a6cbd97c10497d6680dd958d58c8e736f57b07e71b2871d937af200e56ae1"
-dependencies = [
- "codespan",
- "serde",
 ]
 
 [[package]]
@@ -6331,7 +6233,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6461,12 +6363,6 @@ checksum = "6f97cdb2a36ed4183de61b2f824cc45c9f1037f28afe0a322e9fff4c108b5aaa"
 dependencies = [
  "rand_core 0.6.4",
 ]
-
-[[package]]
-name = "rangemap"
-version = "1.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2d43a8c8c74056248124068fde0df374d1ddf9039e747d190f01c36faeaab08"
 
 [[package]]
 name = "rapidhash"
@@ -6889,7 +6785,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6946,7 +6842,7 @@ dependencies = [
  "security-framework 3.7.0",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7142,7 +7038,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7160,7 +7056,6 @@ dependencies = [
  "once_cell",
  "provekit-common",
  "provekit-prover",
- "provekit-r1cs-compiler",
  "provekit-verifier",
  "provekit_acvm",
  "provekit_bn254_blackbox_solver",
@@ -7189,7 +7084,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-ark-circom"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "ark-bn254",
  "ark-crypto-primitives",
@@ -7210,7 +7105,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-ark-zkey"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7226,12 +7121,12 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-depth-config"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 
 [[package]]
 name = "semaphore-rs-depth-macros"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "itertools 0.13.0",
  "proc-macro2",
@@ -7243,7 +7138,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-hasher"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "bytemuck",
 ]
@@ -7251,7 +7146,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-keccak"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "semaphore-rs-hasher",
  "tiny-keccak",
@@ -7260,7 +7155,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-poseidon"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "ark-bn254",
  "ark-ff 0.6.0",
@@ -7272,7 +7167,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-proof"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "alloy-core",
  "ark-bn254",
@@ -7291,7 +7186,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-storage"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "bytemuck",
  "color-eyre",
@@ -7302,7 +7197,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-trees"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7332,7 +7227,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-utils"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "hex",
  "serde",
@@ -7342,7 +7237,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-witness"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=c88a808f191d7e924849a6ae306d3c6db4acaf4e#c88a808f191d7e924849a6ae306d3c6db4acaf4e"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
 dependencies = [
  "ark-bn254",
  "ark-ff 0.6.0",
@@ -8323,7 +8218,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9289,7 +9184,7 @@ version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf221c93e13a30d793f7645a0e7762c55d169dbb0a49671918a2319d289b10bb"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

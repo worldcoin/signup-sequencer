@@ -48,12 +48,15 @@ impl App {
             return Err(VerifyProveKitProofError::UnsupportedTreeDepth(tree_depth));
         }
 
-        let _permit = VERIFICATION_PERMITS
+        let permit = VERIFICATION_PERMITS
             .acquire()
             .await
             .expect("the semaphore is never closed");
-        let timer = VERIFICATION_TIME.start_timer();
+        // The permit moves into the task: a blocking task keeps running after its request is
+        // dropped, so releasing the permit with the request would let verifications pile up.
         let result = tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            let _timer = VERIFICATION_TIME.start_timer();
             provekit::verify_proof(
                 root,
                 nullifier_hash,
@@ -63,7 +66,6 @@ impl App {
             )
         })
         .await;
-        timer.observe_duration();
 
         let result = match result {
             Ok(Ok(valid)) => Ok(valid),

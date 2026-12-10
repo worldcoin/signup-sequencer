@@ -34,6 +34,7 @@ use tokio::sync::{Mutex, MutexGuard};
 use tracing::{error, info, instrument, warn};
 
 pub mod error;
+mod provekit;
 
 pub struct App {
     pub database: Arc<Database>,

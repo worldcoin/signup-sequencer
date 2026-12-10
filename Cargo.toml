@@ -60,12 +60,13 @@ prometheus = "0.14"
 reqwest = { version = "0.12.8", features = ["json"] }
 regex = { version = "1.11.1" }
 ruint = { version = "1.12.3", features = ["sqlx"] }
-semaphore-rs = { version = "0.6.0", features = [
+semaphore-rs = { version = "0.6.1", features = [
     "depth_30",
+    "provekit",
 ] }
-semaphore-rs-poseidon = "0.6.0"
-semaphore-rs-trees = "0.6.0"
-semaphore-rs-hasher = "0.6.0"
+semaphore-rs-poseidon = "0.6.1"
+semaphore-rs-trees = "0.6.1"
+semaphore-rs-hasher = "0.6.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sqlx = { version = "0.8.2", features = [
@@ -107,7 +108,7 @@ micro-oz = { path = "crates/micro-oz" }
 postgres-docker-utils = { path = "crates/postgres-docker-utils" }
 test-utils = { path = "crates/test-utils" }
 regex = { version = "1.7.1", features = ["std"] }
-semaphore-rs = { version = "0.6.0", features = [
+semaphore-rs = { version = "0.6.1", features = [
     "depth_20",
 ] }
 similar-asserts = "1.5.0"
@@ -116,6 +117,20 @@ testcontainers = "0.15.0"
 testcontainers-modules = { version = "0.3.7", features = ["postgres"] }
 tracing-subscriber = "0.3.20"
 tracing-test = "0.2"
+
+# ProveKit checks a debugging-only transcript pattern that is not serialized, so debug assertions
+# reject every deserialized proof.
+[profile.dev.package.provekit-common]
+debug-assertions = false
+
+[profile.dev.package.provekit-whir]
+debug-assertions = false
+
+[profile.dev.package.provekit-verifier]
+debug-assertions = false
+
+[profile.dev.package.provekit-prover]
+debug-assertions = false
 
 [profile.release]
 overflow-checks = true

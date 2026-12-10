@@ -1,12 +1,12 @@
 use crate::app::error::{
-    DeleteIdentityV2Error, InclusionProofV3Error, InsertIdentityV3Error,
+    DeleteIdentityV2Error, InclusionProofV3Error, InsertIdentityV3Error, VerifyProveKitProofError,
     VerifySemaphoreProofV2Error,
 };
 use crate::app::App;
 use crate::identity_tree::Hash;
 use crate::server::api_v3::data::{
     ErrorResponse, InclusionProofResponse, InclusionProofType, VerifySemaphoreProofRequest,
-    VerifySemaphoreProofResponse,
+    VerifySemaphoreProofResponse, VerifySemaphoreProofV4Request,
 };
 use crate::server::middlewares;
 use crate::utils::auth::{AuthResponseFormatter, AuthValidator};
@@ -154,31 +154,74 @@ async fn verify_semaphore_proof(
             request.max_root_age_seconds,
         )
         .await
-        .map_err(|err| match err {
-            VerifySemaphoreProofV2Error::InvalidRoot => {
-                Error::BadRequest(ErrorResponse::new("invalid_root", &err.to_string()))
-            }
-            VerifySemaphoreProofV2Error::RootTooOld => {
-                Error::BadRequest(ErrorResponse::new("root_too_old", &err.to_string()))
-            }
-            VerifySemaphoreProofV2Error::DecompressingProofError => Error::BadRequest(
-                ErrorResponse::new("decompressing_proof_error", &err.to_string()),
-            ),
-            VerifySemaphoreProofV2Error::ProverError => {
-                Error::InternalServerError(ErrorResponse::new("prover_error", &err.to_string()))
-            }
-            VerifySemaphoreProofV2Error::RootAgeCheckingError(_) => Error::InternalServerError(
-                ErrorResponse::new("root_age_checking_error", &err.to_string()),
-            ),
-            VerifySemaphoreProofV2Error::Database(_) => {
-                error!("Database error: {}", err);
-                Error::InternalServerError(ErrorResponse::new(
-                    "internal_database_error",
-                    &err.to_string(),
-                ))
-            }
-        })?;
+        .map_err(verify_error)?;
 
+    Ok((StatusCode::OK, Json(VerifySemaphoreProofResponse { valid })))
+}
+
+fn verify_error(err: VerifySemaphoreProofV2Error) -> Error {
+    match err {
+        VerifySemaphoreProofV2Error::InvalidRoot => {
+            Error::BadRequest(ErrorResponse::new("invalid_root", &err.to_string()))
+        }
+        VerifySemaphoreProofV2Error::RootTooOld => {
+            Error::BadRequest(ErrorResponse::new("root_too_old", &err.to_string()))
+        }
+        VerifySemaphoreProofV2Error::DecompressingProofError => Error::BadRequest(
+            ErrorResponse::new("decompressing_proof_error", &err.to_string()),
+        ),
+        VerifySemaphoreProofV2Error::ProverError => {
+            Error::InternalServerError(ErrorResponse::new("prover_error", &err.to_string()))
+        }
+        VerifySemaphoreProofV2Error::RootAgeCheckingError(_) => Error::InternalServerError(
+            ErrorResponse::new("root_age_checking_error", &err.to_string()),
+        ),
+        VerifySemaphoreProofV2Error::Database(_) => {
+            error!("Database error: {}", err);
+            Error::InternalServerError(ErrorResponse::new(
+                "internal_database_error",
+                &err.to_string(),
+            ))
+        }
+    }
+}
+
+/// Like `/v3/semaphore-proof/verify`, but the ProveKit proof is required and must verify too.
+async fn verify_semaphore_proof_v4(
+    State(app): State<Arc<App>>,
+    Json(request): Json<VerifySemaphoreProofV4Request>,
+) -> Result<(StatusCode, Json<VerifySemaphoreProofResponse>), Error> {
+    let (groth16, provekit) = tokio::join!(
+        app.verify_semaphore_proof_v2(
+            request.root,
+            request.signal_hash,
+            request.nullifier_hash,
+            request.external_nullifier_hash,
+            request.proof,
+            request.max_root_age_seconds,
+        ),
+        app.verify_provekit_proof(
+            request.root,
+            request.signal_hash,
+            request.nullifier_hash,
+            request.external_nullifier_hash,
+            request.provekit_proof,
+        ),
+    );
+    // Groth16 errors come first so an unknown or expired root is reported as such.
+    let groth16_valid = groth16.map_err(verify_error)?;
+    let provekit_valid = provekit.map_err(|err| {
+        error!("ProveKit verification failed: {err}");
+        let error_id = match err {
+            VerifyProveKitProofError::UnsupportedTreeDepth(_) => "unsupported_tree_depth",
+            VerifyProveKitProofError::Verifier(_) | VerifyProveKitProofError::Panicked(_) => {
+                "prover_error"
+            }
+        };
+        Error::InternalServerError(ErrorResponse::new(error_id, &err.to_string()))
+    })?;
+
+    let valid = groth16_valid && provekit_valid;
     Ok((StatusCode::OK, Json(VerifySemaphoreProofResponse { valid })))
 }
 
@@ -268,6 +311,10 @@ pub fn api_v3_router(
             get(inclusion_proof),
         )
         .route("/v3/semaphore-proof/verify", post(verify_semaphore_proof))
+        .route(
+            "/v4/semaphore-proof/verify",
+            post(verify_semaphore_proof_v4),
+        )
         .layer(middleware::from_fn(
             middlewares::remove_auth_layer::middleware,
         ));
@@ -296,15 +343,16 @@ mod test {
     use crate::identity_tree::db_sync::sync_tree;
     use crate::identity_tree::{Hash, TreeVersionReadOps};
     use crate::server::api_v2::api_v2_router;
+    use crate::server::api_v3::api_v3_router;
     use crate::utils::auth::AuthValidator;
     use crate::utils::secret::SecretUrl;
     use axum::http::StatusCode;
     use axum_test::{TestRequest, TestServer};
     use postgres_docker_utils::DockerContainer;
-    use semaphore_rs::hash_to_field;
     use semaphore_rs::identity::Identity;
-    use semaphore_rs::poseidon_tree::Proof;
+    use semaphore_rs::poseidon_tree::{LazyPoseidonTree, Proof};
     use semaphore_rs::protocol::generate_proof;
+    use semaphore_rs::{hash_to_field, Field};
     use semaphore_rs_poseidon::poseidon;
     use serde_json::json;
     use std::net::SocketAddr;
@@ -833,6 +881,106 @@ mod test {
         mine_root(app.clone(), &root).await?;
 
         test_deleted("0x0000000000000000000000000000000000000000000000000000000000000001").await;
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn verify_semaphore_proof_v4_requires_both_proofs() -> anyhow::Result<()> {
+        let docker = Cli::default();
+        let (_, app, _db_container, _temp_dir) = setup_server(&docker).await?;
+        let auth_validator =
+            AuthValidator::new(AuthMode::Disabled, Default::default(), &Default::default())?;
+        let server = TestServer::new(api_v3_router(
+            app.clone(),
+            Duration::from_secs(300),
+            auth_validator,
+        ))?;
+
+        let mut bytes: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 2];
+        let identity = Identity::from_secret(&mut bytes, None);
+        let signal_hash = hash_to_field(b"signal_hash_v4");
+        let external_nullifier_hash = hash_to_field(b"external_hash_v4");
+        let nullifier_hash = poseidon::hash2(external_nullifier_hash, identity.nullifier);
+        let commitment = identity.commitment();
+        add_identity(app.clone(), &commitment.to_string()).await?;
+        let (root, inclusion_proof) =
+            pending_identity(app.clone(), &commitment.to_string()).await?;
+
+        // An inclusion proof for the same identity in a tree the sequencer does not know.
+        let foreign_inclusion_proof =
+            LazyPoseidonTree::new(semaphore_rs::provekit::TREE_DEPTH, Field::from(0))
+                .derived()
+                .update(1, &commitment)
+                .proof(1);
+        let groth16_for = |inclusion_proof| {
+            generate_proof(
+                &identity,
+                inclusion_proof,
+                external_nullifier_hash,
+                signal_hash,
+            )
+        };
+        let provekit_for = |inclusion_proof, signal_hash| {
+            semaphore_rs::provekit::generate_proof(
+                &identity,
+                inclusion_proof,
+                external_nullifier_hash,
+                signal_hash,
+            )
+        };
+        let groth16 = groth16_for(&inclusion_proof)?;
+        let provekit = provekit_for(&inclusion_proof, signal_hash)?;
+
+        let request = |root: Field,
+                       groth16: &semaphore_rs::protocol::Proof,
+                       provekit: &semaphore_rs::provekit::Proof| {
+            json!({
+                "root": root.to_string(),
+                "signalHash": signal_hash.to_string(),
+                "nullifierHash": nullifier_hash.to_string(),
+                "externalNullifierHash": external_nullifier_hash.to_string(),
+                "proof": groth16,
+                "provekitProof": provekit,
+            })
+        };
+        let verify = async |body: &serde_json::Value| {
+            server.post("/v4/semaphore-proof/verify").json(body).await
+        };
+        let assert_valid = async |body: &serde_json::Value, valid: bool| {
+            let res = verify(body).await;
+            res.assert_status(StatusCode::OK);
+            res.assert_json(&json!({ "valid": valid }));
+        };
+
+        assert_valid(&request(root, &groth16, &provekit), true).await;
+
+        let other_signal_provekit =
+            provekit_for(&inclusion_proof, hash_to_field(b"another signal"))?;
+        assert_valid(&request(root, &groth16, &other_signal_provekit), false).await;
+
+        let foreign_root_provekit = provekit_for(&foreign_inclusion_proof, signal_hash)?;
+        assert_valid(&request(root, &groth16, &foreign_root_provekit), false).await;
+
+        let foreign_root_groth16 = groth16_for(&foreign_inclusion_proof)?;
+        assert_valid(&request(root, &foreign_root_groth16, &provekit), false).await;
+
+        let mut body = request(root, &groth16, &provekit);
+        body["signalHash"] = json!(hash_to_field(b"another signal").to_string());
+        assert_valid(&body, false).await;
+
+        let mut body = request(root, &groth16, &provekit);
+        body.as_object_mut().unwrap().remove("provekitProof");
+        verify(&body)
+            .await
+            .assert_status(StatusCode::UNPROCESSABLE_ENTITY);
+
+        let res = verify(&request(root + Field::from(1), &groth16, &provekit)).await;
+        res.assert_status(StatusCode::BAD_REQUEST);
+        res.assert_json(&json!({
+            "errorId": "invalid_root",
+            "errorMessage": "provided root is invalid",
+        }));
 
         Ok(())
     }

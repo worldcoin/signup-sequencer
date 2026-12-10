@@ -7038,7 +7038,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7084,7 +7084,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-ark-circom"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "ark-bn254",
  "ark-crypto-primitives",
@@ -7105,7 +7105,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-ark-zkey"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7121,12 +7121,12 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-depth-config"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 
 [[package]]
 name = "semaphore-rs-depth-macros"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "itertools 0.13.0",
  "proc-macro2",
@@ -7138,7 +7138,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-hasher"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "bytemuck",
 ]
@@ -7146,7 +7146,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-keccak"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "semaphore-rs-hasher",
  "tiny-keccak",
@@ -7155,7 +7155,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-poseidon"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "ark-bn254",
  "ark-ff 0.6.0",
@@ -7167,7 +7167,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-proof"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "alloy-core",
  "ark-bn254",
@@ -7186,7 +7186,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-storage"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "bytemuck",
  "color-eyre",
@@ -7197,7 +7197,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-trees"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7227,7 +7227,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-utils"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "hex",
  "serde",
@@ -7237,7 +7237,7 @@ dependencies = [
 [[package]]
 name = "semaphore-rs-witness"
 version = "0.6.0"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=bbd66fc8a1334f2051453a19d8e38bb58b7a1f71#bbd66fc8a1334f2051453a19d8e38bb58b7a1f71"
+source = "git+https://github.com/worldcoin/semaphore-rs?rev=792046cd00a4778098334b73bf16430012803508#792046cd00a4778098334b73bf16430012803508"
 dependencies = [
  "ark-bn254",
  "ark-ff 0.6.0",

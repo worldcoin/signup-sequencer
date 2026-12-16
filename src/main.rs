@@ -1,4 +1,6 @@
 #![doc = include_str!("../Readme.md")]
+// The AWS SDK futures nested in `main` exceed the default depth when their layout is computed.
+#![recursion_limit = "256"]
 #![warn(clippy::cargo)]
 #![allow(
     clippy::module_name_repetitions,

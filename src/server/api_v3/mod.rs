@@ -970,6 +970,11 @@ mod test {
         assert_valid(&body, false).await;
 
         let mut body = request(root, &groth16, &provekit);
+        assert!(body["provekitProof"].is_string());
+        body["provekitProof"] = json!("not a proof");
+        verify(&body)
+            .await
+            .assert_status(StatusCode::UNPROCESSABLE_ENTITY);
         body.as_object_mut().unwrap().remove("provekitProof");
         verify(&body)
             .await
@@ -1197,7 +1202,7 @@ mod test {
                 "externalNullifierHash": external_nullifier_hash.to_string(),
                 "proof": [
                     [
-                        proof.0.0.to_string(),
+                        "115792089237316195423570985008687907853269984665640564039457584007913129639935",
                         proof.0.1.to_string(),
                     ],
                     [

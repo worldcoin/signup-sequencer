@@ -8,7 +8,7 @@ repository = "https://github.com/lucdew/cognito-srp-auth"
 keywords = ["crypto", "aws", "aws cognito"]
 categories = ["cryptography", "authentication"]
 readme = "README.md"
-rust-version = "1.88"
+rust-version = "1.94.1"
 
 [dependencies]
 aws-config = "1.8.5"

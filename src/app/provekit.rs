@@ -11,9 +11,14 @@ use tokio::sync::Semaphore;
 use crate::app::error::VerifyProveKitProofError;
 use crate::app::App;
 
-/// Each verification takes tens of milliseconds of CPU, so at most one runs per core.
 static VERIFICATION_PERMITS: Lazy<Semaphore> =
-    Lazy::new(|| Semaphore::new(available_parallelism().map_or(1, usize::from)));
+    Lazy::new(|| Semaphore::new(provekit_verification_slots()));
+
+/// How many ProveKit verifications run at once: each takes tens of milliseconds of CPU, so half
+/// the cores, which leaves the rest to identity processing.
+pub fn provekit_verification_slots() -> usize {
+    (available_parallelism().map_or(1, usize::from) / 2).max(1)
+}
 
 static VERIFICATIONS: Lazy<IntCounterVec> = Lazy::new(|| {
     register_int_counter_vec!(

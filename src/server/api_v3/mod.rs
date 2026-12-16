@@ -2,7 +2,7 @@ use crate::app::error::{
     DeleteIdentityV2Error, InclusionProofV3Error, InsertIdentityV3Error, VerifyProveKitProofError,
     VerifySemaphoreProofV2Error,
 };
-use crate::app::App;
+use crate::app::{provekit_verification_slots, App};
 use crate::identity_tree::Hash;
 use crate::server::api_v3::data::{
     ErrorResponse, InclusionProofResponse, InclusionProofType, VerifySemaphoreProofRequest,
@@ -10,17 +10,29 @@ use crate::server::api_v3::data::{
 };
 use crate::server::middlewares;
 use crate::utils::auth::{AuthResponseFormatter, AuthValidator};
-use axum::extract::{Path, State};
+use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{middleware, Json, Router};
 use error::Error;
+use once_cell::sync::Lazy;
+use prometheus::{register_int_counter, IntCounter};
 use regex::Regex;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::Semaphore;
 use tracing::log::error;
+
+static REQUESTS_SHED: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "semaphore_proof_v4_requests_shed",
+        "/v4/semaphore-proof/verify requests rejected with 503 because too many were in flight"
+    )
+    .unwrap()
+});
 
 mod data;
 mod error;
@@ -206,38 +218,63 @@ async fn verify_semaphore_proof_v4(
         }
     }
 
-    let (groth16, provekit) = tokio::join!(
-        app.verify_semaphore_proof_v2(
+    // Groth16 and the root check are cheap, so they gate the CPU-heavy ProveKit verification.
+    let groth16_valid = app
+        .verify_semaphore_proof_v2(
             request.root,
             request.signal_hash,
             request.nullifier_hash,
             request.external_nullifier_hash,
             request.proof,
             request.max_root_age_seconds,
-        ),
-        app.verify_provekit_proof(
+        )
+        .await
+        .map_err(verify_error)?;
+    if !groth16_valid {
+        return Ok((
+            StatusCode::OK,
+            Json(VerifySemaphoreProofResponse { valid: false }),
+        ));
+    }
+
+    let valid = app
+        .verify_provekit_proof(
             request.root,
             request.signal_hash,
             request.nullifier_hash,
             request.external_nullifier_hash,
             request.provekit_proof,
-        ),
-    );
-    // Groth16 errors come first so an unknown or expired root is reported as such.
-    let groth16_valid = groth16.map_err(verify_error)?;
-    let provekit_valid = provekit.map_err(|err| {
-        error!("ProveKit verification failed: {err}");
-        let error_id = match err {
-            VerifyProveKitProofError::UnsupportedTreeDepth(_) => "unsupported_tree_depth",
-            VerifyProveKitProofError::Verifier(_) | VerifyProveKitProofError::Panicked(_) => {
-                "prover_error"
-            }
-        };
-        Error::InternalServerError(ErrorResponse::new(error_id, &err.to_string()))
-    })?;
-
-    let valid = groth16_valid && provekit_valid;
+        )
+        .await
+        .map_err(|err| {
+            error!("ProveKit verification failed: {err}");
+            let error_id = match err {
+                VerifyProveKitProofError::UnsupportedTreeDepth(_) => "unsupported_tree_depth",
+                VerifyProveKitProofError::Verifier(_) | VerifyProveKitProofError::Panicked(_) => {
+                    "prover_error"
+                }
+            };
+            Error::InternalServerError(ErrorResponse::new(error_id, &err.to_string()))
+        })?;
     Ok((StatusCode::OK, Json(VerifySemaphoreProofResponse { valid })))
+}
+
+/// Rejects a request with 503 once `admissions` are all taken, before its body is read, so
+/// requests waiting for a verification slot can't pile up decoded proofs in memory.
+async fn admission_layer(
+    State(admissions): State<Arc<Semaphore>>,
+    request: Request,
+    next: Next,
+) -> Response {
+    let Ok(_permit) = admissions.try_acquire() else {
+        REQUESTS_SHED.inc();
+        return Error::ServiceUnavailable(ErrorResponse::new(
+            "overloaded",
+            "too many proofs are being verified, retry later",
+        ))
+        .into_response();
+    };
+    next.run(request).await
 }
 
 fn parse_commitment(raw_commitment: String) -> Result<Hash, Error> {
@@ -328,7 +365,10 @@ pub fn api_v3_router(
         .route("/v3/semaphore-proof/verify", post(verify_semaphore_proof))
         .route(
             "/v4/semaphore-proof/verify",
-            post(verify_semaphore_proof_v4),
+            post(verify_semaphore_proof_v4).route_layer(middleware::from_fn_with_state(
+                Arc::new(Semaphore::new(4 * provekit_verification_slots())),
+                admission_layer,
+            )),
         )
         .layer(middleware::from_fn(
             middlewares::remove_auth_layer::middleware,
@@ -362,7 +402,12 @@ mod test {
     use crate::utils::auth::AuthValidator;
     use crate::utils::secret::SecretUrl;
     use axum::http::StatusCode;
+    use axum::routing::post;
+    use axum::{middleware, Router};
     use axum_test::{TestRequest, TestServer};
+    use tokio::sync::Semaphore;
+
+    use super::admission_layer;
     use postgres_docker_utils::DockerContainer;
     use semaphore_rs::identity::Identity;
     use semaphore_rs::poseidon_tree::{LazyPoseidonTree, Proof};
@@ -1018,6 +1063,31 @@ mod test {
             }));
         }
 
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn admission_layer_sheds_requests_over_the_limit() -> anyhow::Result<()> {
+        let router = |admissions| {
+            Router::new().route(
+                "/",
+                post(|| async { "ok" }).route_layer(middleware::from_fn_with_state(
+                    Arc::new(Semaphore::new(admissions)),
+                    admission_layer,
+                )),
+            )
+        };
+
+        TestServer::new(router(1))?
+            .post("/")
+            .await
+            .assert_status_ok();
+        let res = TestServer::new(router(0))?.post("/").await;
+        res.assert_status(StatusCode::SERVICE_UNAVAILABLE);
+        res.assert_json(&json!({
+            "errorId": "overloaded",
+            "errorMessage": "too many proofs are being verified, retry later",
+        }));
         Ok(())
     }
 

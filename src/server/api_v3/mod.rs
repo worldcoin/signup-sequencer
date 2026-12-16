@@ -191,6 +191,21 @@ async fn verify_semaphore_proof_v4(
     State(app): State<Arc<App>>,
     Json(request): Json<VerifySemaphoreProofV4Request>,
 ) -> Result<(StatusCode, Json<VerifySemaphoreProofResponse>), Error> {
+    // The verifiers reject these too, but as an internal error rather than the client's.
+    for (name, value) in [
+        ("root", request.root),
+        ("signalHash", request.signal_hash),
+        ("nullifierHash", request.nullifier_hash),
+        ("externalNullifierHash", request.external_nullifier_hash),
+    ] {
+        if !app.identity_validator.is_reduced(value) {
+            return Err(Error::BadRequest(ErrorResponse::new(
+                "unreduced_field_element",
+                &format!("{name} is not an element of the BN254 scalar field"),
+            )));
+        }
+    }
+
     let (groth16, provekit) = tokio::join!(
         app.verify_semaphore_proof_v2(
             request.root,
@@ -986,6 +1001,22 @@ mod test {
             "errorId": "invalid_root",
             "errorMessage": "provided root is invalid",
         }));
+
+        for name in [
+            "root",
+            "signalHash",
+            "nullifierHash",
+            "externalNullifierHash",
+        ] {
+            let mut body = request(root, &groth16, &provekit);
+            body[name] = json!(crate::identity::validator::MODULUS.to_string());
+            let res = verify(&body).await;
+            res.assert_status(StatusCode::BAD_REQUEST);
+            res.assert_json(&json!({
+                "errorId": "unreduced_field_element",
+                "errorMessage": format!("{name} is not an element of the BN254 scalar field"),
+            }));
+        }
 
         Ok(())
     }

@@ -3362,7 +3362,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33d852cb9b869c2a9b3df2f71a3074817f01e1844f839a144f5fcef059a4eb5d"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -6268,7 +6268,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6820,7 +6820,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6877,7 +6877,7 @@ dependencies = [
  "security-framework 3.7.0",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7072,8 +7072,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4c9e72af268b9388daf82fb043fa63c386e7f0e88d6ec770ec0287d86cdb69a6"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7118,8 +7119,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-ark-circom"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13e3171482423daed5846a98b7718d7cadbeb616e9e416af3cbd888eceaafa6e"
 dependencies = [
  "ark-bn254",
  "ark-crypto-primitives",
@@ -7139,8 +7141,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-ark-zkey"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bc66e8b06345969cdc7f956c09790150ede55ec3951c9c06c2505adb6055654"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7155,13 +7158,15 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-depth-config"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dde28679f98206ffcacabaf45fc48b1474eae190ebda665d99ad97fba04efd68"
 
 [[package]]
 name = "semaphore-rs-depth-macros"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "70062d6d4b7fc8810dfd42eb88beaa820ba26992407073ce7a5c8cc3605307fd"
 dependencies = [
  "itertools 0.13.0",
  "proc-macro2",
@@ -7172,16 +7177,18 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-hasher"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0de51d7a7bd87d3d23f5ec5fc973f21b3348c27f386a010a292877d9762f6849"
 dependencies = [
  "bytemuck",
 ]
 
 [[package]]
 name = "semaphore-rs-keccak"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8166410ae3ca9f56489fa9a2c15db0175ef322c61b8d3b3392840208b5ccacd3"
 dependencies = [
  "semaphore-rs-hasher",
  "tiny-keccak",
@@ -7189,8 +7196,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-poseidon"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "71814b9c7e1f9c2b03ee7cbe28ebec9a28cde2dc86a0c77c40bf6aa8cf3261f9"
 dependencies = [
  "ark-bn254",
  "ark-ff 0.6.0",
@@ -7201,8 +7209,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-proof"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e13677295761e579116a06131ef57acea16f1b585d76d3c13ff8d65535af9866"
 dependencies = [
  "alloy-core",
  "ark-bn254",
@@ -7220,8 +7229,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-storage"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ded9ef6b5c6999ca41e7756010c1e4a5c64b2dbb5f0dbd61f0294af2485bbd08"
 dependencies = [
  "bytemuck",
  "color-eyre",
@@ -7231,8 +7241,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-trees"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "63bba468ea3137568dfbd255455422fec6ce29a2963785249eb987e54dc61702"
 dependencies = [
  "ark-bn254",
  "ark-ec",
@@ -7261,8 +7272,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-utils"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c89170ff71fa9557b56fb285d3b594ad0aef79043749bf8b223a6b13d497f7cc"
 dependencies = [
  "hex",
  "serde",
@@ -7271,8 +7283,9 @@ dependencies = [
 
 [[package]]
 name = "semaphore-rs-witness"
-version = "0.6.1"
-source = "git+https://github.com/worldcoin/semaphore-rs?rev=5bc9b7e#5bc9b7e2dfdd592555cd2a3cbe10194d103cac25"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4abdd9fa855676b81a8ee32dea54c6709b85b51eea3da164973b6a405d6a8af8"
 dependencies = [
  "ark-bn254",
  "ark-ff 0.6.0",
@@ -8253,7 +8266,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9220,7 +9233,7 @@ version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf221c93e13a30d793f7645a0e7762c55d169dbb0a49671918a2319d289b10bb"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

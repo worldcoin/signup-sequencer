@@ -9,8 +9,9 @@ use crate::server::api_v3::data::{
     VerifySemaphoreProofResponse, VerifySemaphoreProofV4Request,
 };
 use crate::server::middlewares;
+use crate::server::middlewares::logging_layer::MAX_REQUEST_BODY_SIZE;
 use crate::utils::auth::{AuthResponseFormatter, AuthValidator};
-use axum::extract::{Path, Request, State};
+use axum::extract::{DefaultBodyLimit, Path, Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
@@ -365,10 +366,12 @@ pub fn api_v3_router(
         .route("/v3/semaphore-proof/verify", post(verify_semaphore_proof))
         .route(
             "/v4/semaphore-proof/verify",
-            post(verify_semaphore_proof_v4).route_layer(middleware::from_fn_with_state(
-                Arc::new(Semaphore::new(4 * provekit_verification_slots())),
-                admission_layer,
-            )),
+            post(verify_semaphore_proof_v4)
+                .layer(DefaultBodyLimit::max(MAX_REQUEST_BODY_SIZE as usize))
+                .route_layer(middleware::from_fn_with_state(
+                    Arc::new(Semaphore::new(4 * provekit_verification_slots())),
+                    admission_layer,
+                )),
         )
         .layer(middleware::from_fn(
             middlewares::remove_auth_layer::middleware,
@@ -1089,6 +1092,85 @@ mod test {
             "errorMessage": "too many proofs are being verified, retry later",
         }));
         Ok(())
+    }
+
+    /// The v4 route's layers, in the order `api_v3_router` applies them, around a handler that
+    /// reads the whole body.
+    fn v4_upload_router(admissions: usize, serve_timeout: Duration) -> Router {
+        Router::new()
+            .route(
+                "/v4/semaphore-proof/verify",
+                post(|body: axum::body::Bytes| async move { body.len().to_string() })
+                    .layer(axum::extract::DefaultBodyLimit::max(16))
+                    .route_layer(middleware::from_fn_with_state(
+                        Arc::new(Semaphore::new(admissions)),
+                        admission_layer,
+                    )),
+            )
+            .layer(middleware::from_fn_with_state(
+                serve_timeout,
+                crate::server::middlewares::timeout_layer::middleware,
+            ))
+            .layer(middleware::from_fn(
+                crate::server::middlewares::logging_layer::middleware,
+            ))
+    }
+
+    async fn post_v4(router: Router, body: axum::body::Body) -> StatusCode {
+        let request = axum::http::Request::post("/v4/semaphore-proof/verify")
+            .body(body)
+            .unwrap();
+        tower::ServiceExt::oneshot(router, request)
+            .await
+            .unwrap()
+            .status()
+    }
+
+    fn never_ending_body() -> axum::body::Body {
+        axum::body::Body::from_stream(futures::stream::pending::<
+            Result<bytes::Bytes, std::io::Error>,
+        >())
+    }
+
+    #[tokio::test]
+    async fn v4_sheds_requests_before_reading_the_body() {
+        let status = tokio::time::timeout(
+            Duration::from_secs(5),
+            post_v4(
+                v4_upload_router(0, Duration::from_secs(300)),
+                never_ending_body(),
+            ),
+        )
+        .await
+        .expect("an over-capacity request must not wait for its body");
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    }
+
+    #[tokio::test]
+    async fn v4_upload_is_bounded_by_the_request_timeout() {
+        let status = tokio::time::timeout(
+            Duration::from_secs(5),
+            post_v4(
+                v4_upload_router(1, Duration::from_millis(100)),
+                never_ending_body(),
+            ),
+        )
+        .await
+        .expect("a stalled upload must end at the request timeout");
+        assert_eq!(status, StatusCode::REQUEST_TIMEOUT);
+    }
+
+    #[tokio::test]
+    async fn v4_body_limit_applies_to_the_route() {
+        let router = || v4_upload_router(1, Duration::from_secs(300));
+        assert_eq!(
+            post_v4(router(), "x".repeat(16).into()).await,
+            StatusCode::OK
+        );
+        assert_eq!(
+            post_v4(router(), "x".repeat(17).into()).await,
+            StatusCode::PAYLOAD_TOO_LARGE
+        );
     }
 
     #[tokio::test]

@@ -12,7 +12,11 @@ use telemetry_batteries::tracing::{trace_from_headers, trace_to_headers};
 use tracing::{error, info, info_span, warn, Instrument};
 
 // 1 MiB
-const MAX_REQUEST_BODY_SIZE: u64 = 1024 * 1024;
+pub const MAX_REQUEST_BODY_SIZE: u64 = 1024 * 1024;
+
+/// Routes whose bodies reach the handler unread and unlogged, so that the route's own layers
+/// (admission, timeout, body limit) apply before the upload is buffered.
+const STREAMED_BODY_PATHS: [&str; 1] = ["/v4/semaphore-proof/verify"];
 
 pub async fn middleware(request: Request, next: Next) -> Result<Response, StatusCode> {
     let (parts, body) = request.into_parts();
@@ -27,13 +31,14 @@ pub async fn middleware(request: Request, next: Next) -> Result<Response, Status
         .map(|mp| mp.as_str().to_string())
         .unwrap_or_else(|| uri_path.clone());
 
-    if let Method::GET = request_method {
+    let streams_body = STREAMED_BODY_PATHS.contains(&matched_path.as_str());
+    if request_method == Method::GET || streams_body {
         let span = info_span!("request", ?uri_path, ?request_method, ?request_query);
 
         async {
             trace_from_headers(&parts.headers);
 
-            let body = Body::empty();
+            let body = if streams_body { body } else { Body::empty() };
             let request = Request::from_parts(parts, body);
 
             let response = next.run(request).await;

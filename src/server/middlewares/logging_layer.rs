@@ -12,11 +12,11 @@ use telemetry_batteries::tracing::{trace_from_headers, trace_to_headers};
 use tracing::{error, info, info_span, warn, Instrument};
 
 // 1 MiB
-pub const MAX_REQUEST_BODY_SIZE: u64 = 1024 * 1024;
+const MAX_REQUEST_BODY_SIZE: u64 = 1024 * 1024;
 
-/// Routes whose bodies reach the handler unread and unlogged, so that the route's own layers
-/// (admission, timeout, body limit) apply before the upload is buffered.
-const STREAMED_BODY_PATHS: [&str; 1] = ["/v4/semaphore-proof/verify"];
+/// Routes whose bodies reach the route unread and unlogged, so that the route's own layers
+/// bound the upload.
+const STREAMED_BODY_PATHS: [&str; 1] = [crate::server::api_v3::V4_VERIFY_PATH];
 
 pub async fn middleware(request: Request, next: Next) -> Result<Response, StatusCode> {
     let (parts, body) = request.into_parts();
@@ -144,7 +144,7 @@ async fn handle_response(
 
 /// Reads the body of a request into a `Bytes` object chunk by chunk
 /// and returns an error if the body is larger than `MAX_REQUEST_BODY_SIZE`.
-async fn body_to_bytes_safe(body: Body) -> Result<Bytes, StatusCode> {
+pub(crate) async fn body_to_bytes_safe(body: Body) -> Result<Bytes, StatusCode> {
     let size_hint = body
         .size_hint()
         .upper()

@@ -9,9 +9,9 @@ use crate::server::api_v3::data::{
     VerifySemaphoreProofResponse, VerifySemaphoreProofV4Request,
 };
 use crate::server::middlewares;
-use crate::server::middlewares::logging_layer::MAX_REQUEST_BODY_SIZE;
+use crate::server::middlewares::logging_layer::body_to_bytes_safe;
 use crate::utils::auth::{AuthResponseFormatter, AuthValidator};
-use axum::extract::{DefaultBodyLimit, Path, Request, State};
+use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
@@ -25,7 +25,23 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Semaphore;
-use tracing::log::error;
+use tracing::log::{error, warn};
+
+/// Served without the logging layer reading its body; see `upload_layer`.
+pub const V4_VERIFY_PATH: &str = "/v4/semaphore-proof/verify";
+
+/// Uploads read at once per instance, each up to `MAX_REQUEST_BODY_SIZE`. Kept apart from the
+/// verification permits so slow uploads can't hold those.
+const V4_UPLOAD_SLOTS: usize = 64;
+const V4_UPLOAD_TIMEOUT: Duration = Duration::from_secs(10);
+
+static UPLOADS_SHED: Lazy<IntCounter> = Lazy::new(|| {
+    register_int_counter!(
+        "semaphore_proof_v4_uploads_shed",
+        "/v4/semaphore-proof/verify requests rejected with 503 because too many uploads were in flight"
+    )
+    .unwrap()
+});
 
 static REQUESTS_SHED: Lazy<IntCounter> = Lazy::new(|| {
     register_int_counter!(
@@ -260,8 +276,36 @@ async fn verify_semaphore_proof_v4(
     Ok((StatusCode::OK, Json(VerifySemaphoreProofResponse { valid })))
 }
 
-/// Rejects a request with 503 once `admissions` are all taken, before its body is read, so
-/// requests waiting for a verification slot can't pile up decoded proofs in memory.
+/// Reads the body under its own concurrency cap and deadline, before `admission_layer`, so a
+/// slow upload holds an upload slot and never a verification permit.
+async fn upload_layer(
+    State(uploads): State<Arc<Semaphore>>,
+    request: Request,
+    next: Next,
+) -> Response {
+    let Ok(permit) = uploads.try_acquire() else {
+        UPLOADS_SHED.inc();
+        return Error::ServiceUnavailable(ErrorResponse::new(
+            "overloaded",
+            "too many proofs are being uploaded, retry later",
+        ))
+        .into_response();
+    };
+    let (parts, body) = request.into_parts();
+    let body = match tokio::time::timeout(V4_UPLOAD_TIMEOUT, body_to_bytes_safe(body)).await {
+        Ok(Ok(body)) => body,
+        Ok(Err(status)) => return status.into_response(),
+        Err(_elapsed) => {
+            warn!("v4 proof upload did not finish within {V4_UPLOAD_TIMEOUT:?}");
+            return StatusCode::REQUEST_TIMEOUT.into_response();
+        }
+    };
+    drop(permit);
+    next.run(Request::from_parts(parts, body.into())).await
+}
+
+/// Rejects a request with 503 once `admissions` are all taken, so requests waiting for a
+/// verification slot can't pile up decoded proofs in memory.
 async fn admission_layer(
     State(admissions): State<Arc<Semaphore>>,
     request: Request,
@@ -365,12 +409,15 @@ pub fn api_v3_router(
         )
         .route("/v3/semaphore-proof/verify", post(verify_semaphore_proof))
         .route(
-            "/v4/semaphore-proof/verify",
+            V4_VERIFY_PATH,
             post(verify_semaphore_proof_v4)
-                .layer(DefaultBodyLimit::max(MAX_REQUEST_BODY_SIZE as usize))
                 .route_layer(middleware::from_fn_with_state(
                     Arc::new(Semaphore::new(4 * provekit_verification_slots())),
                     admission_layer,
+                ))
+                .route_layer(middleware::from_fn_with_state(
+                    Arc::new(Semaphore::new(V4_UPLOAD_SLOTS)),
+                    upload_layer,
                 )),
         )
         .layer(middleware::from_fn(
@@ -1095,20 +1142,23 @@ mod test {
     }
 
     /// The v4 route's layers, in the order `api_v3_router` applies them, around a handler that
-    /// reads the whole body.
-    fn v4_upload_router(admissions: usize, serve_timeout: Duration) -> Router {
+    /// reports the body length once it holds its verification permit.
+    fn v4_upload_router(uploads: usize, admissions: usize) -> Router {
         Router::new()
             .route(
-                "/v4/semaphore-proof/verify",
+                super::V4_VERIFY_PATH,
                 post(|body: axum::body::Bytes| async move { body.len().to_string() })
-                    .layer(axum::extract::DefaultBodyLimit::max(16))
                     .route_layer(middleware::from_fn_with_state(
                         Arc::new(Semaphore::new(admissions)),
                         admission_layer,
+                    ))
+                    .route_layer(middleware::from_fn_with_state(
+                        Arc::new(Semaphore::new(uploads)),
+                        super::upload_layer,
                     )),
             )
             .layer(middleware::from_fn_with_state(
-                serve_timeout,
+                Duration::from_secs(300),
                 crate::server::middlewares::timeout_layer::middleware,
             ))
             .layer(middleware::from_fn(
@@ -1117,7 +1167,7 @@ mod test {
     }
 
     async fn post_v4(router: Router, body: axum::body::Body) -> StatusCode {
-        let request = axum::http::Request::post("/v4/semaphore-proof/verify")
+        let request = axum::http::Request::post(super::V4_VERIFY_PATH)
             .body(body)
             .unwrap();
         tower::ServiceExt::oneshot(router, request)
@@ -1132,43 +1182,37 @@ mod test {
         >())
     }
 
-    #[tokio::test]
-    async fn v4_sheds_requests_before_reading_the_body() {
+    #[tokio::test(start_paused = true)]
+    async fn v4_sheds_uploads_before_reading_the_body() {
         let status = tokio::time::timeout(
-            Duration::from_secs(5),
-            post_v4(
-                v4_upload_router(0, Duration::from_secs(300)),
-                never_ending_body(),
-            ),
+            Duration::from_secs(1),
+            post_v4(v4_upload_router(0, 1), never_ending_body()),
         )
         .await
         .expect("an over-capacity request must not wait for its body");
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     }
 
-    #[tokio::test]
-    async fn v4_upload_is_bounded_by_the_request_timeout() {
-        let status = tokio::time::timeout(
-            Duration::from_secs(5),
-            post_v4(
-                v4_upload_router(1, Duration::from_millis(100)),
-                never_ending_body(),
-            ),
-        )
-        .await
-        .expect("a stalled upload must end at the request timeout");
+    #[tokio::test(start_paused = true)]
+    async fn v4_stalled_upload_ends_at_the_upload_timeout() {
+        let status = post_v4(v4_upload_router(1, 1), never_ending_body()).await;
         assert_eq!(status, StatusCode::REQUEST_TIMEOUT);
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn v4_stalled_upload_does_not_hold_a_verification_permit() {
+        let router = v4_upload_router(2, 1);
+        let stalled = tokio::spawn(post_v4(router.clone(), never_ending_body()));
+        tokio::task::yield_now().await;
+        assert_eq!(post_v4(router, "proof".into()).await, StatusCode::OK);
+        assert_eq!(stalled.await.unwrap(), StatusCode::REQUEST_TIMEOUT);
+    }
+
     #[tokio::test]
-    async fn v4_body_limit_applies_to_the_route() {
-        let router = || v4_upload_router(1, Duration::from_secs(300));
+    async fn v4_body_over_the_limit_is_rejected() {
+        let body = "x".repeat(1024 * 1024 + 1);
         assert_eq!(
-            post_v4(router(), "x".repeat(16).into()).await,
-            StatusCode::OK
-        );
-        assert_eq!(
-            post_v4(router(), "x".repeat(17).into()).await,
+            post_v4(v4_upload_router(1, 1), body.into()).await,
             StatusCode::PAYLOAD_TOO_LARGE
         );
     }

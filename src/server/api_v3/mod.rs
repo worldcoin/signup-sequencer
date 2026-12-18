@@ -8,9 +8,9 @@ use crate::server::api_v3::data::{
     ErrorResponse, InclusionProofResponse, InclusionProofType, VerifySemaphoreProofRequest,
     VerifySemaphoreProofResponse, VerifySemaphoreProofV4Request,
 };
-use crate::server::middlewares;
+use crate::server::middlewares::{self, MAX_REQUEST_BODY_SIZE};
 use crate::utils::auth::{AuthResponseFormatter, AuthValidator};
-use axum::extract::{Path, Request, State};
+use axum::extract::{DefaultBodyLimit, Path, Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
@@ -337,6 +337,19 @@ pub fn api_v3_router(
     serve_timeout: Duration,
     auth_validator: AuthValidator,
 ) -> Router {
+    api_v3_routes(
+        serve_timeout,
+        auth_validator,
+        Arc::new(Semaphore::new(4 * provekit_verification_slots())),
+    )
+    .with_state(app)
+}
+
+fn api_v3_routes(
+    serve_timeout: Duration,
+    auth_validator: AuthValidator,
+    admissions: Arc<Semaphore>,
+) -> Router<Arc<App>> {
     // Protected routes that require authentication
     // Note: POST and DELETE on /v2/identities/:commitment need auth
     // Apply remove_auth FIRST (inner), then auth LAST (outer) so auth runs before remove_auth
@@ -363,27 +376,35 @@ pub fn api_v3_router(
             get(inclusion_proof),
         )
         .route("/v3/semaphore-proof/verify", post(verify_semaphore_proof))
-        .route(
-            "/v4/semaphore-proof/verify",
-            post(verify_semaphore_proof_v4).route_layer(middleware::from_fn_with_state(
-                Arc::new(Semaphore::new(4 * provekit_verification_slots())),
-                admission_layer,
-            )),
-        )
         .layer(middleware::from_fn(
             middlewares::remove_auth_layer::middleware,
         ));
 
-    // Merge protected and public routes
-    Router::new()
+    let timeout =
+        middleware::from_fn_with_state(serve_timeout, middlewares::timeout_layer::middleware);
+    let v4_routes = Router::new()
+        .route(
+            "/v4/semaphore-proof/verify",
+            post(verify_semaphore_proof_v4)
+                .layer(DefaultBodyLimit::max(MAX_REQUEST_BODY_SIZE))
+                .route_layer(middleware::from_fn_with_state(admissions, admission_layer)),
+        )
+        .layer(middleware::from_fn(
+            middlewares::remove_auth_layer::middleware,
+        ))
+        .layer(timeout.clone())
+        .layer(middleware::from_fn(
+            middlewares::logging_layer::metadata_only,
+        ));
+
+    // Apply body logging only to the V3 routes, and keep their fallback on merge.
+    let v3_routes = Router::new()
         .merge(protected_routes)
         .merge(public_routes)
-        .layer(middleware::from_fn_with_state(
-            serve_timeout,
-            middlewares::timeout_layer::middleware,
-        ))
-        .layer(middleware::from_fn(middlewares::logging_layer::middleware))
-        .with_state(app.clone())
+        .layer(timeout)
+        .layer(middleware::from_fn(middlewares::logging_layer::middleware));
+
+    v4_routes.merge(v3_routes)
 }
 
 #[cfg(test)]
@@ -399,15 +420,16 @@ mod test {
     use crate::identity_tree::{Hash, TreeVersionReadOps};
     use crate::server::api_v2::api_v2_router;
     use crate::server::api_v3::api_v3_router;
+    use crate::server::middlewares::MAX_REQUEST_BODY_SIZE;
     use crate::utils::auth::AuthValidator;
     use crate::utils::secret::SecretUrl;
-    use axum::http::StatusCode;
-    use axum::routing::post;
-    use axum::{middleware, Router};
+    use axum::body::{to_bytes, Body, Bytes};
+    use axum::http::{header, Request, StatusCode};
     use axum_test::{TestRequest, TestServer};
+    use futures::stream;
     use tokio::sync::Semaphore;
 
-    use super::admission_layer;
+    use super::api_v3_routes;
     use postgres_docker_utils::DockerContainer;
     use semaphore_rs::identity::Identity;
     use semaphore_rs::poseidon_tree::{LazyPoseidonTree, Proof};
@@ -415,13 +437,16 @@ mod test {
     use semaphore_rs::{hash_to_field, Field};
     use semaphore_rs_poseidon::poseidon;
     use serde_json::json;
+    use std::convert::Infallible;
     use std::net::SocketAddr;
     use std::str::FromStr;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
     use std::time::Duration;
     use tempfile::TempDir;
     use testcontainers::clients::Cli;
     use tokio::time::sleep;
+    use tower::ServiceExt;
 
     async fn setup_server(
         docker: &Cli,
@@ -1067,27 +1092,59 @@ mod test {
     }
 
     #[tokio::test]
-    async fn admission_layer_sheds_requests_over_the_limit() -> anyhow::Result<()> {
-        let router = |admissions| {
-            Router::new().route(
-                "/",
-                post(|| async { "ok" }).route_layer(middleware::from_fn_with_state(
-                    Arc::new(Semaphore::new(admissions)),
-                    admission_layer,
-                )),
-            )
+    async fn v4_enforces_admission_timeout_and_body_limit() -> anyhow::Result<()> {
+        let docker = Cli::default();
+        let (_, app, _db_container, _temp_dir) = setup_server(&docker).await?;
+        let auth_validator =
+            AuthValidator::new(AuthMode::Disabled, Default::default(), &Default::default())?;
+        let admissions = Arc::new(Semaphore::new(1));
+        let router: axum::Router = api_v3_routes(
+            Duration::from_millis(100),
+            auth_validator,
+            admissions.clone(),
+        )
+        .with_state(app);
+
+        let send = |body| {
+            let router = router.clone();
+            async move {
+                let request = Request::post("/v4/semaphore-proof/verify")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(body)?;
+                let response = router.oneshot(request).await?;
+                Ok::<_, anyhow::Error>(response)
+            }
         };
 
-        TestServer::new(router(1))?
-            .post("/")
-            .await
-            .assert_status_ok();
-        let res = TestServer::new(router(0))?.post("/").await;
-        res.assert_status(StatusCode::SERVICE_UNAVAILABLE);
-        res.assert_json(&json!({
-            "errorId": "overloaded",
-            "errorMessage": "too many proofs are being verified, retry later",
+        let permit = admissions.try_acquire()?;
+        let body_polled = Arc::new(AtomicBool::new(false));
+        let poll_flag = body_polled.clone();
+        let body = Body::from_stream(stream::once(async move {
+            poll_flag.store(true, Ordering::Relaxed);
+            Ok::<_, Infallible>(Bytes::from_static(b"{}"))
         }));
+        let response = send(body).await?;
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert!(!body_polled.load(Ordering::Relaxed));
+        let response_body = to_bytes(response.into_body(), 1024).await?;
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&response_body)?,
+            json!({
+                "errorId": "overloaded",
+                "errorMessage": "too many proofs are being verified, retry later",
+            })
+        );
+        drop(permit);
+
+        let body = Body::from_stream(stream::once(async {
+            sleep(Duration::from_secs(1)).await;
+            Ok::<_, Infallible>(Bytes::from_static(b"{}"))
+        }));
+        assert_eq!(send(body).await?.status(), StatusCode::REQUEST_TIMEOUT);
+        assert_eq!(admissions.available_permits(), 1);
+
+        let body = Body::from(vec![b' '; MAX_REQUEST_BODY_SIZE + 1]);
+        assert_eq!(send(body).await?.status(), StatusCode::PAYLOAD_TOO_LARGE);
         Ok(())
     }
 

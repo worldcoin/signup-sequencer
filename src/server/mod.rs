@@ -20,10 +20,15 @@ use crate::config::ServerConfig;
 use crate::shutdown::Shutdown;
 use crate::utils::auth::AuthValidator;
 
+mod api_error;
 pub mod api_v1;
 mod api_v2;
 mod api_v3;
+mod api_v4;
 mod middlewares;
+
+#[cfg(test)]
+mod test_utils;
 
 /// # Errors
 ///
@@ -142,10 +147,12 @@ pub async fn bind_from_listener(
             config.serve_timeout,
             auth_validator.clone(),
         ))
+        // Keep V3 as the last API merge to preserve its default fallback.
+        .merge(api_v4::api_v4_router(app.clone(), config.serve_timeout))
         .merge(api_v3::api_v3_router(
-            app.clone(),
+            app,
             config.serve_timeout,
-            auth_validator.clone(),
+            auth_validator,
         ))
         .route("/health", get(health))
         .route("/metrics", get(metrics))

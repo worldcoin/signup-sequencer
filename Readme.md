@@ -9,8 +9,9 @@ Sign-up Sequencer does sequencing of data (identities) that are committed in a b
 ## Table of Contents
 
 1. [Getting Started](#getting-started)
-2. [Tests](#tests)
-3. [Contributing](#contributing)
+2. [API Reference](#api-reference)
+3. [Tests](#tests)
+4. [Contributing](#contributing)
 
 ## Getting Started
 
@@ -131,6 +132,13 @@ Then you can run docker compose (without signup sequencer):
 cd e2e_tests/docker-compose
 docker compose up
 ```
+
+## API Reference
+
+- [V1 OpenAPI definition](schemas/openapi.yaml)
+- [V2 OpenAPI definition](schemas/openapi-v2.yaml)
+- [V3 OpenAPI definition](schemas/openapi-v3.yaml)
+- [V4 OpenAPI definition](schemas/openapi-v4.yaml)
 
 ## Tests
 

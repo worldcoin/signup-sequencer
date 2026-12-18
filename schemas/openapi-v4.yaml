@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  version: "4.0.0"
+  title: "signup-sequencer"
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+paths:
+  /v4/semaphore-proof/verify:
+    post:
+      operationId: verifySemaphoreProofV4
+      summary: Verify Groth16 and ProveKit proofs
+      description: Both proofs must verify against the same Semaphore statement.
+      tags: ["semaphore-proof"]
+      security: []
+      requestBody:
+        required: true
+        description: JSON request body, limited to 1 MiB.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifySemaphoreProofRequest"
+      responses:
+        "200":
+          description: The verification completed. See the response for the result.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SemaphoreProofVerificationResult"
+        "400":
+          description: The request could not be read, the JSON was malformed, or the proof inputs failed validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+            text/plain:
+              schema:
+                type: string
+        "408":
+          description: The request deadline expired.
+        "413":
+          description: The request body exceeded 1 MiB.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "415":
+          description: The request is missing a supported JSON content type.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "422":
+          description: The JSON could not be decoded as a V4 verification request.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "500":
+          description: Verification failed due to an internal error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Verification is temporarily at capacity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    FieldElement:
+      description: |
+        An unsigned field value. Use a 0x-prefixed hexadecimal or decimal string to preserve precision.
+        JSON numbers must fit in an unsigned 64-bit integer.
+      type: [string, integer]
+      minimum: 0
+    G1:
+      type: array
+      items:
+        $ref: "#/components/schemas/FieldElement"
+      minItems: 2
+      maxItems: 2
+    G2:
+      type: array
+      items:
+        type: array
+        items:
+          $ref: "#/components/schemas/FieldElement"
+        minItems: 2
+        maxItems: 2
+      minItems: 2
+      maxItems: 2
+    Groth16Proof:
+      type: array
+      prefixItems:
+        - $ref: "#/components/schemas/G1"
+        - $ref: "#/components/schemas/G2"
+        - $ref: "#/components/schemas/G1"
+      minItems: 3
+      items: false
+    VerifySemaphoreProofRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        root: { $ref: "#/components/schemas/FieldElement" }
+        signalHash: { $ref: "#/components/schemas/FieldElement" }
+        nullifierHash: { $ref: "#/components/schemas/FieldElement" }
+        externalNullifierHash: { $ref: "#/components/schemas/FieldElement" }
+        proof: { $ref: "#/components/schemas/Groth16Proof" }
+        provekitProof:
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: A ProveKit proof encoded as CBOR and wrapped in unpadded base64url.
+        maxRootAgeSeconds:
+          type: [integer, "null"]
+          format: int64
+          description: Maximum age of the root in seconds.
+      required:
+        - root
+        - signalHash
+        - nullifierHash
+        - externalNullifierHash
+        - proof
+        - provekitProof
+    SemaphoreProofVerificationResult:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: Whether both proofs are valid.
+      required:
+        - valid
+    Error:
+      type: object
+      properties:
+        errorId:
+          type: string
+          description: Machine-readable error identifier.
+        errorMessage:
+          type: string
+          description: Human-readable error message.
+      required:
+        - errorId
+        - errorMessage

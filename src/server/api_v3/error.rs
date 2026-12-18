@@ -17,8 +17,6 @@ pub enum Error {
     Gone(ErrorResponse),
     #[error("internal server error")]
     InternalServerError(ErrorResponse),
-    #[error("service unavailable")]
-    ServiceUnavailable(ErrorResponse),
 }
 
 impl IntoResponse for Error {
@@ -36,9 +34,6 @@ impl IntoResponse for Error {
             Self::Gone(error_response) => (StatusCode::GONE, Json(&error_response)).into_response(),
             Self::InternalServerError(error_response) => {
                 (StatusCode::INTERNAL_SERVER_ERROR, Json(&error_response)).into_response()
-            }
-            Self::ServiceUnavailable(error_response) => {
-                (StatusCode::SERVICE_UNAVAILABLE, Json(&error_response)).into_response()
             }
         }
     }

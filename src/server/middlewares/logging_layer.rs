@@ -11,8 +11,33 @@ use hyper::{body::Body as _, Method};
 use telemetry_batteries::tracing::{trace_from_headers, trace_to_headers};
 use tracing::{error, info, info_span, warn, Instrument};
 
-// 1 MiB
-const MAX_REQUEST_BODY_SIZE: u64 = 1024 * 1024;
+use super::MAX_REQUEST_BODY_SIZE;
+
+pub async fn metadata_only(request: Request, next: Next) -> Response {
+    let uri_path = request.uri().path().to_owned();
+    let request_method = request.method().clone();
+    let matched_path = request
+        .extensions()
+        .get::<MatchedPath>()
+        .map(|path| path.as_str().to_owned());
+    let span = info_span!("request", ?uri_path, ?request_method);
+
+    async {
+        trace_from_headers(request.headers());
+        let mut response = next.run(request).await;
+        info!(
+            matched_path = matched_path.as_deref().unwrap_or(&uri_path),
+            uri_path,
+            ?request_method,
+            response_status = ?response.status(),
+            "Finished processing request"
+        );
+        trace_to_headers(response.headers_mut());
+        response
+    }
+    .instrument(span)
+    .await
+}
 
 pub async fn middleware(request: Request, next: Next) -> Result<Response, StatusCode> {
     let (parts, body) = request.into_parts();
@@ -145,7 +170,7 @@ async fn body_to_bytes_safe(body: Body) -> Result<Bytes, StatusCode> {
         .upper()
         .unwrap_or_else(|| body.size_hint().lower());
 
-    if size_hint > MAX_REQUEST_BODY_SIZE {
+    if size_hint > MAX_REQUEST_BODY_SIZE as u64 {
         error!(
             "Request body too large: {} bytes (max: {} bytes)",
             size_hint, MAX_REQUEST_BODY_SIZE
@@ -165,7 +190,7 @@ async fn body_to_bytes_safe(body: Body) -> Result<Bytes, StatusCode> {
 
         body_bytes.put(chunk);
 
-        if body_bytes.len() > MAX_REQUEST_BODY_SIZE as usize {
+        if body_bytes.len() > MAX_REQUEST_BODY_SIZE {
             error!(
                 "Request body too large: {} bytes (max: {} bytes)",
                 body_bytes.len(),

@@ -19,3 +19,19 @@ pub struct VerifySemaphoreProofRequest {
 pub struct VerifySemaphoreProofResponse {
     pub valid: bool,
 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ErrorResponse {
+    error_id: String,
+    error_message: String,
+}
+
+impl ErrorResponse {
+    pub fn new<T: Into<String>>(error_id: T, error_message: T) -> Self {
+        Self {
+            error_id: error_id.into(),
+            error_message: error_message.into(),
+        }
+    }
+}

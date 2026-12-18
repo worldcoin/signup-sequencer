@@ -10,16 +10,15 @@ use axum::{middleware, Json, Router};
 use once_cell::sync::Lazy;
 use prometheus::{register_int_counter, IntCounter};
 use tokio::sync::Semaphore;
-use tracing::log::error;
 
-use crate::app::error::VerifyProveKitProofError;
 use crate::app::{provekit_verification_slots, App};
-use crate::server::api_error::{Error, ErrorResponse};
 use crate::server::middlewares::{self, MAX_REQUEST_BODY_SIZE};
 
 mod data;
+mod error;
 
-use self::data::{VerifySemaphoreProofRequest, VerifySemaphoreProofResponse};
+use self::data::{ErrorResponse, VerifySemaphoreProofRequest, VerifySemaphoreProofResponse};
+use self::error::Error;
 
 static REQUESTS_SHED: Lazy<IntCounter> = Lazy::new(|| {
     register_int_counter!(
@@ -75,17 +74,7 @@ async fn verify_semaphore_proof(
             request.external_nullifier_hash,
             request.provekit_proof,
         )
-        .await
-        .map_err(|err| {
-            error!("ProveKit verification failed: {err}");
-            let error_id = match err {
-                VerifyProveKitProofError::UnsupportedTreeDepth(_) => "unsupported_tree_depth",
-                VerifyProveKitProofError::Verifier(_) | VerifyProveKitProofError::Panicked(_) => {
-                    "prover_error"
-                }
-            };
-            Error::InternalServerError(ErrorResponse::new(error_id, &err.to_string()))
-        })?;
+        .await?;
     Ok((StatusCode::OK, Json(VerifySemaphoreProofResponse { valid })))
 }
 

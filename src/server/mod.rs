@@ -20,7 +20,6 @@ use crate::config::ServerConfig;
 use crate::shutdown::Shutdown;
 use crate::utils::auth::AuthValidator;
 
-mod api_error;
 pub mod api_v1;
 mod api_v2;
 mod api_v3;

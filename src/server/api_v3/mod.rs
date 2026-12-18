@@ -1,9 +1,11 @@
-use crate::app::error::{DeleteIdentityV2Error, InclusionProofV3Error, InsertIdentityV3Error};
+use crate::app::error::{
+    DeleteIdentityV2Error, InclusionProofV3Error, InsertIdentityV3Error,
+    VerifySemaphoreProofV2Error,
+};
 use crate::app::App;
 use crate::identity_tree::Hash;
-use crate::server::api_error::{Error, ErrorResponse};
 use crate::server::api_v3::data::{
-    InclusionProofResponse, InclusionProofType, VerifySemaphoreProofRequest,
+    ErrorResponse, InclusionProofResponse, InclusionProofType, VerifySemaphoreProofRequest,
     VerifySemaphoreProofResponse,
 };
 use crate::server::middlewares;
@@ -13,6 +15,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{middleware, Json, Router};
+use error::Error;
 use regex::Regex;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -20,6 +23,7 @@ use std::time::Duration;
 use tracing::log::error;
 
 mod data;
+mod error;
 
 async fn insert_identity(
     State(app): State<Arc<App>>,
@@ -149,7 +153,31 @@ async fn verify_semaphore_proof(
             request.proof,
             request.max_root_age_seconds,
         )
-        .await?;
+        .await
+        .map_err(|err| match err {
+            VerifySemaphoreProofV2Error::InvalidRoot => {
+                Error::BadRequest(ErrorResponse::new("invalid_root", &err.to_string()))
+            }
+            VerifySemaphoreProofV2Error::RootTooOld => {
+                Error::BadRequest(ErrorResponse::new("root_too_old", &err.to_string()))
+            }
+            VerifySemaphoreProofV2Error::DecompressingProofError => Error::BadRequest(
+                ErrorResponse::new("decompressing_proof_error", &err.to_string()),
+            ),
+            VerifySemaphoreProofV2Error::ProverError => {
+                Error::InternalServerError(ErrorResponse::new("prover_error", &err.to_string()))
+            }
+            VerifySemaphoreProofV2Error::RootAgeCheckingError(_) => Error::InternalServerError(
+                ErrorResponse::new("root_age_checking_error", &err.to_string()),
+            ),
+            VerifySemaphoreProofV2Error::Database(_) => {
+                error!("Database error: {}", err);
+                Error::InternalServerError(ErrorResponse::new(
+                    "internal_database_error",
+                    &err.to_string(),
+                ))
+            }
+        })?;
 
     Ok((StatusCode::OK, Json(VerifySemaphoreProofResponse { valid })))
 }
@@ -265,6 +293,7 @@ mod test {
     use crate::identity_tree::db_sync::sync_tree;
     use crate::identity_tree::{Hash, TreeVersionReadOps};
     use crate::server::api_v2::api_v2_router;
+    use crate::server::api_v3::api_v3_router;
     use crate::server::test_utils::{add_identity, pending_identity, setup_app};
     use crate::utils::auth::AuthValidator;
     use axum::http::StatusCode;
@@ -707,10 +736,17 @@ mod test {
     #[tokio::test]
     async fn verify_semaphore_proof_test() -> anyhow::Result<()> {
         let docker = Cli::default();
-        let (server, app, _db_container, _temp_dir) = setup_server(&docker).await?;
+        let (app, _db_container, _temp_dir) = setup_app(&docker).await?;
+        let auth_validator =
+            AuthValidator::new(AuthMode::Disabled, Default::default(), &Default::default())?;
+        let server = TestServer::new(api_v3_router(
+            app.clone(),
+            Duration::from_secs(300),
+            auth_validator,
+        ))?;
 
         let query = |server: &TestServer, json_body: &serde_json::Value| {
-            server.post("/v2/semaphore-proof/verify").json(json_body)
+            server.post("/v3/semaphore-proof/verify").json(json_body)
         };
 
         let test_success = async |json_body| {
